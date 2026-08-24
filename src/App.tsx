@@ -5,17 +5,9 @@ import LoginPage from './pages/LoginPage'
 import Layout from './components/Layout'
 import ProtectedRoute from './components/ProtectedRoute'
 import ProductPage from './pages/ProductPage'
+import DashboardPage from './pages/DashboardPage'
 
 type Page = 'dashboard' | 'pos' | 'products'
-
-function DashboardPlaceholder() {
-  return (
-    <section className="page">
-      <h2>Dashboard</h2>
-      <p>Ringkasan penjualan akan tampil di sini (Fase 4).</p>
-    </section>
-  )
-}
 
 function PosPlaceholder() {
   return (
@@ -49,7 +41,7 @@ function AppContent() {
           </button>
         </nav>
         {page === 'dashboard' ? (
-          <DashboardPlaceholder />
+          <DashboardPage />
         ) : page === 'pos' ? (
           <PosPlaceholder />
         ) : (
