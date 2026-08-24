@@ -6,17 +6,9 @@ import Layout from './components/Layout'
 import ProtectedRoute from './components/ProtectedRoute'
 import ProductPage from './pages/ProductPage'
 import DashboardPage from './pages/DashboardPage'
+import PosPage from './pages/PosPage'
 
 type Page = 'dashboard' | 'pos' | 'products'
-
-function PosPlaceholder() {
-  return (
-    <section className="page">
-      <h2>POS</h2>
-      <p>Halaman kasir akan tampil di sini (Fase 5).</p>
-    </section>
-  )
-}
 
 function AppContent() {
   const { user } = useAuth()
@@ -43,7 +35,7 @@ function AppContent() {
         {page === 'dashboard' ? (
           <DashboardPage />
         ) : page === 'pos' ? (
-          <PosPlaceholder />
+          <PosPage />
         ) : (
           <ProductPage />
         )}
