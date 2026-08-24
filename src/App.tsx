@@ -4,8 +4,9 @@ import { AuthProvider, useAuth } from './context/AuthContext'
 import LoginPage from './pages/LoginPage'
 import Layout from './components/Layout'
 import ProtectedRoute from './components/ProtectedRoute'
+import ProductPage from './pages/ProductPage'
 
-type Page = 'dashboard' | 'pos'
+type Page = 'dashboard' | 'pos' | 'products'
 
 function DashboardPlaceholder() {
   return (
@@ -43,8 +44,17 @@ function AppContent() {
           <button type="button" onClick={() => setPage('pos')} className={page === 'pos' ? 'active' : ''}>
             POS
           </button>
+          <button type="button" onClick={() => setPage('products')} className={page === 'products' ? 'active' : ''}>
+            Products
+          </button>
         </nav>
-        {page === 'dashboard' ? <DashboardPlaceholder /> : <PosPlaceholder />}
+        {page === 'dashboard' ? (
+          <DashboardPlaceholder />
+        ) : page === 'pos' ? (
+          <PosPlaceholder />
+        ) : (
+          <ProductPage />
+        )}
       </Layout>
     </ProtectedRoute>
   )
