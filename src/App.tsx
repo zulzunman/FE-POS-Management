@@ -7,8 +7,9 @@ import ProtectedRoute from './components/ProtectedRoute'
 import ProductPage from './pages/ProductPage'
 import DashboardPage from './pages/DashboardPage'
 import PosPage from './pages/PosPage'
+import HistoryPage from './pages/HistoryPage'
 
-type Page = 'dashboard' | 'pos' | 'products'
+type Page = 'dashboard' | 'pos' | 'products' | 'history'
 
 function AppContent() {
   const { user } = useAuth()
@@ -31,13 +32,18 @@ function AppContent() {
           <button type="button" onClick={() => setPage('products')} className={page === 'products' ? 'active' : ''}>
             Products
           </button>
+          <button type="button" onClick={() => setPage('history')} className={page === 'history' ? 'active' : ''}>
+            History
+          </button>
         </nav>
         {page === 'dashboard' ? (
           <DashboardPage />
         ) : page === 'pos' ? (
           <PosPage />
-        ) : (
+        ) : page === 'products' ? (
           <ProductPage />
+        ) : (
+          <HistoryPage />
         )}
       </Layout>
     </ProtectedRoute>
