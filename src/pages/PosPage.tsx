@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { productApi } from '../api/products'
+import { transactionApi } from '../api/transactions'
+import type { CheckoutResponse } from '../api/transactions'
 import { useCart } from '../hooks/useCart'
 import type { Product } from '../types'
 import { formatRupiah } from '../utils/format'
@@ -12,7 +14,16 @@ function PosPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  const { items, addItem, updateQuantity, removeItem, subtotal, totalItems } = useCart()
+  const { items, addItem, updateQuantity, removeItem, clear, subtotal, totalItems } = useCart()
+
+  const [payment, setPayment] = useState('')
+  const [processing, setProcessing] = useState(false)
+  const [checkoutError, setCheckoutError] = useState<string | null>(null)
+  const [receipt, setReceipt] = useState<CheckoutResponse | null>(null)
+
+  const paymentNumber = Number(payment) || 0
+  const change = paymentNumber - subtotal
+  const canCheckout = items.length > 0 && paymentNumber >= subtotal && !processing
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -24,6 +35,38 @@ function PosPage() {
     }, 300)
     return () => clearTimeout(t)
   }, [search, token])
+
+  async function handleCheckout() {
+    setCheckoutError(null)
+    setProcessing(true)
+    try {
+      const result = await transactionApi.checkout(
+        {
+          items: items.map((i) => ({ product_id: i.product.id, quantity: i.quantity })),
+          payment: paymentNumber,
+          idempotency_key: crypto.randomUUID(),
+        },
+        token ?? undefined
+      )
+      setReceipt(result)
+      clear()
+      setPayment('')
+      await reloadProducts()
+    } catch (err) {
+      setCheckoutError(err instanceof Error ? err.message : 'Checkout failed. Please try again.')
+    } finally {
+      setProcessing(false)
+    }
+  }
+
+  async function reloadProducts() {
+    try {
+      const data = await productApi.list(search || undefined, 'active', token ?? undefined)
+      setProducts(data)
+    } catch {
+      // abaikan — list akan refresh saat search berubah
+    }
+  }
 
   return (
     <section className="page">
@@ -130,13 +173,77 @@ function PosPage() {
                 </div>
               </div>
 
-              <button type="button" className="btn-primary btn-checkout" disabled>
-                Checkout (Fase 6)
+              {/* ===== Payment Area (Fase 6) ===== */}
+              <div className="payment-area">
+                <label htmlFor="payment">Payment</label>
+                <input
+                  id="payment"
+                  type="number"
+                  min="0"
+                  step="1000"
+                  placeholder="Enter payment amount"
+                  value={payment}
+                  onChange={(e) => setPayment(e.target.value)}
+                />
+                <div className="payment-row">
+                  <span>Change</span>
+                  <span className={change < 0 ? 'change-negative' : ''}>{formatRupiah(Math.max(change, 0))}</span>
+                </div>
+                {change < 0 && <p className="payment-warning">Payment is less than total.</p>}
+                {checkoutError && <p className="form-error">{checkoutError}</p>}
+              </div>
+
+              <button
+                type="button"
+                className="btn-primary btn-checkout"
+                disabled={!canCheckout}
+                onClick={() => void handleCheckout()}
+              >
+                {processing ? 'Processing...' : 'Checkout'}
               </button>
             </>
           )}
         </div>
       </div>
+
+      {/* ===== Receipt Modal ===== */}
+      {receipt && (
+        <div className="modal-overlay">
+          <div className="modal receipt-modal">
+            <h3>Transaction Complete</h3>
+            <p className="receipt-number">{receipt.transaction_number}</p>
+            {receipt.duplicate ? (
+              <p className="form-success">This transaction was already processed.</p>
+            ) : (
+              <>
+                <div className="receipt-row">
+                  <span>Total</span>
+                  <span>{formatRupiah(receipt.total)}</span>
+                </div>
+                <div className="receipt-row">
+                  <span>Payment</span>
+                  <span>{formatRupiah(receipt.payment)}</span>
+                </div>
+                <div className="receipt-row">
+                  <span>Change</span>
+                  <span>{formatRupiah(receipt.change)}</span>
+                </div>
+                <div className="receipt-row">
+                  <span>Status</span>
+                  <span>{receipt.status}</span>
+                </div>
+              </>
+            )}
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={() => setReceipt(null)}
+            >
+              New Transaction
+            </button>
+          </div>
+        </div>
+      )}
     </section>
   )
 }
