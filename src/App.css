@@ -1,0 +1,18 @@
+/* App shell */
+.app-shell {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 2rem;
+  text-align: center;
+  font-family: system-ui, sans-serif;
+}
+
+.health-ok {
+  color: #16a34a;
+  font-weight: 600;
+}
+
+.health-error {
+  color: #dc2626;
+  font-weight: 600;
+}
