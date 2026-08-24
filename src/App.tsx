@@ -1,37 +1,60 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import './App.css'
+import { AuthProvider, useAuth } from './context/AuthContext'
+import LoginPage from './pages/LoginPage'
+import Layout from './components/Layout'
+import ProtectedRoute from './components/ProtectedRoute'
 
-interface HealthResponse {
-  status: string
-  database: string
+type Page = 'dashboard' | 'pos'
+
+function DashboardPlaceholder() {
+  return (
+    <section className="page">
+      <h2>Dashboard</h2>
+      <p>Ringkasan penjualan akan tampil di sini (Fase 4).</p>
+    </section>
+  )
+}
+
+function PosPlaceholder() {
+  return (
+    <section className="page">
+      <h2>POS</h2>
+      <p>Halaman kasir akan tampil di sini (Fase 5).</p>
+    </section>
+  )
+}
+
+function AppContent() {
+  const { user } = useAuth()
+  const [page, setPage] = useState<Page>('dashboard')
+
+  if (!user) {
+    return <LoginPage />
+  }
+
+  return (
+    <ProtectedRoute>
+      <Layout>
+        <nav className="page-nav">
+          <button type="button" onClick={() => setPage('dashboard')} className={page === 'dashboard' ? 'active' : ''}>
+            Dashboard
+          </button>
+          <button type="button" onClick={() => setPage('pos')} className={page === 'pos' ? 'active' : ''}>
+            POS
+          </button>
+        </nav>
+        {page === 'dashboard' ? <DashboardPlaceholder /> : <PosPlaceholder />}
+      </Layout>
+    </ProtectedRoute>
+  )
 }
 
 function App() {
-  const [health, setHealth] = useState<HealthResponse | null>(null)
-  const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000/api'
-    fetch(`${API_URL}/health`)
-      .then((res) => res.json())
-      .then((data: HealthResponse) => setHealth(data))
-      .catch(() => setError('Unable to connect to server. Please check your connection and try again.'))
-  }, [])
-
   return (
-    <main className="app-shell">
-      <h1>Simple Web-Based POS</h1>
-      <p>Frontend is running. Checking backend connection...</p>
-      {health ? (
-        <p className="health-ok">
-          Backend: {health.status} — Database: {health.database}
-        </p>
-      ) : error ? (
-        <p className="health-error">{error}</p>
-      ) : (
-        <p>Loading...</p>
-      )}
-    </main>
+    <AuthProvider>
+      <AppContent />
+    </AuthProvider>
   )
 }
 
